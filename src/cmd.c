@@ -3,9 +3,14 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <sys/syscall.h>
+
+#include <string.h>
+#include <stdlib.h>
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <errno.h>
 
 #include "cmd.h"
 #include "utils.h"
@@ -19,8 +24,52 @@
 static bool shell_cd(word_t *dir)
 {
 	/* TODO: Execute cd. */
+	// check the cd situation
+	char * path = NULL;
+	if (dir -> string == NULL || dir->string[0] == '\0') {
+		path = getenv("HOME");
+		if (path == NULL)
+			return false;
 
-	return 0;
+		int res = syscall(80, path); //chdir
+		if (res == -1) {
+			errno = -res;
+			return false;
+		}
+	} else if (strcmp(dir->string, "-") == 0) {
+		path = getenv("OLDPWD");
+
+		int res = syscall(80, path);
+		if (res == -1) {
+			errno = -res;
+			return false;
+		} else {
+			syscall(1, 1, path, strlen(path));
+			syscall(1, 1, "\n", 1);
+		}
+	} else if (strcmp(dir->string, "~") == 0) {
+		path = getenv("HOME");
+		if (path == NULL)
+			return false;
+
+		int res = syscall(80, path); //chdir
+		if (res == -1) {
+			errno = -res;
+			return false;
+		}
+
+	} else {
+		int res = syscall(80, dir->string);
+		if (res == -1) {
+			errno = -res;
+			char * s = "no such file or directory";
+			syscall(1, 1, s, strlen(s));
+			syscall(1, 1, "\n", 1);
+			return false;
+		}
+	}
+
+	return true;
 }
 
 /**
