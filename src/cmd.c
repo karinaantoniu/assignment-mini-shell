@@ -24,49 +24,64 @@
 static bool shell_cd(word_t *dir)
 {
 	/* TODO: Execute cd. */
-	// check the cd situation
-	char * path = NULL;
-	if (dir -> string == NULL || dir->string[0] == '\0') {
-		path = getenv("HOME");
-		if (path == NULL)
+	// check the cd ~ or space case
+	char * newPath = NULL;
+	char * currentPath = getenv("PWD");
+
+	if (dir == NULL || dir->string == NULL || dir->string[0] == '\0' || strcmp(dir->string, "~") == 0) {
+		newPath = getenv("HOME");
+		if (newPath == NULL)
 			return false;
 
-		int res = syscall(80, path); //chdir
-		if (res == -1) {
+		int res = syscall(80, newPath); //chdir
+		if (res < 0) {
 			errno = -res;
-			return false;
-		}
-	} else if (strcmp(dir->string, "-") == 0) {
-		path = getenv("OLDPWD");
 
-		int res = syscall(80, path);
-		if (res == -1) {
-			errno = -res;
-			return false;
-		} else {
-			syscall(1, 1, path, strlen(path));
-			syscall(1, 1, "\n", 1);
-		}
-	} else if (strcmp(dir->string, "~") == 0) {
-		path = getenv("HOME");
-		if (path == NULL)
-			return false;
-
-		int res = syscall(80, path); //chdir
-		if (res == -1) {
-			errno = -res;
-			return false;
-		}
-
-	} else {
-		int res = syscall(80, dir->string);
-		if (res == -1) {
-			errno = -res;
 			char * s = "no such file or directory";
 			syscall(1, 1, s, strlen(s));
 			syscall(1, 1, "\n", 1);
+
 			return false;
 		}
+
+		setenv("OLDPWD", currentPath, 1);
+		setenv("PWD", newPath, 1);
+
+	} else if (strcmp(dir->string, "-") == 0) {
+		newPath = getenv("OLDPWD");
+
+		int res = syscall(80, newPath);
+		if (res < 0) {
+			errno = -res;
+
+			char * s = "no such file or directory";
+			syscall(1, 1, s, strlen(s));
+			syscall(1, 1, "\n", 1);
+
+			return false;
+		} else {
+			syscall(1, 1, newPath, strlen(newPath));
+			syscall(1, 1, "\n", 1);
+		}
+
+		setenv("OLDPWD", currentPath, 1);
+		setenv("PWD", newPath, 1);
+
+	} else {
+		newPath = dir->string;
+		int res = syscall(80, dir->string);
+		if (res < 0) {
+			errno = -res;
+
+			char * s = "no such file or directory";
+			syscall(1, 1, s, strlen(s));
+			syscall(1, 1, "\n", 1);
+
+			return false;
+		}
+
+		setenv("OLDPWD", currentPath, 1);
+		setenv("PWD", newPath, 1);
 	}
 
 	return true;
@@ -78,7 +93,7 @@ static bool shell_cd(word_t *dir)
 static int shell_exit(void)
 {
 	/* TODO: Execute exit/quit. */
-
+	exit(0);
 	return 0; /* TODO: Replace with actual exit code. */
 }
 
