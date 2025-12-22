@@ -104,7 +104,7 @@ static int shell_exit(void)
 static int parse_simple(simple_command_t *s, int level, command_t *father)
 {
 	/* TODO: Sanity checks. */
-	if (s == NULL || father == NULL) {
+	if (s == NULL) {
 		char * msg = "Invalid arguments";
 		fprintf(STDERR_FILENO, "%s", msg);
 		return 22; //EINVAL the error for Invalid argument;
@@ -192,6 +192,8 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			}
 			argv[i] = NULL;
 			execvp(s->verb->string, argv);
+			fprintf(stderr, "Execution failed for '%s'\n", s->verb->string);
+			exit(127);
 
 		} else {
 			int status;
@@ -199,12 +201,13 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			res = waitpid(pid, &status, 0);
 			if (res == -1) {
 				errno = -res;
-				return -1;
+				if (WIFEXITED(status)) {
+					return WEXITSTATUS(status);
+				}
 			}
 		}
 
 	}
-
 	return 0; /* TODO: Replace with actual exit status. */
 }
 
