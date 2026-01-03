@@ -105,7 +105,7 @@ static int shell_exit(void)
 	return 0; /* TODO: Replace with actual exit code. */
 }
 
-static int get_open_flags(int io_flags, int append_mask)
+static void get_open_flags(int io_flags, int append_mask)
 {
 	int flags = O_WRONLY | O_CREAT;
 
@@ -119,7 +119,7 @@ static int get_open_flags(int io_flags, int append_mask)
  * Parse a simple command (internal, environment variable assignment,
  * external command).
  */
-static int handle_input(simple_command_t *s)
+static void handle_input(simple_command_t *s)
 {
 	if (s->in != NULL) {
 		char *in_file = get_word(s->in);
@@ -133,7 +133,7 @@ static int handle_input(simple_command_t *s)
 	}
 }
 
-static int handle_output(simple_command_t *s)
+static void handle_output(simple_command_t *s)
 {
 	if (s->out != NULL) {
 		char *out_file = get_word(s->out);
