@@ -108,13 +108,13 @@ static int shell_exit(void)
 static int get_open_flags(int io_flags, int append_mask)
 {
 	int flags = O_WRONLY | O_CREAT;
+
 	if (io_flags & append_mask)
 		flags |= O_APPEND;
 	else
 		flags |= O_TRUNC;
-    return flags;
+	return flags;
 }
-
 /**
  * Parse a simple command (internal, environment variable assignment,
  * external command).
