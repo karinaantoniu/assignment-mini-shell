@@ -119,7 +119,8 @@ static int get_open_flags(int io_flags, int append_mask)
  * Parse a simple command (internal, environment variable assignment,
  * external command).
  */
-static int handle_input(simple_command_t *s) {
+static int handle_input(simple_command_t *s)
+{
 	if (s->in != NULL) {
 		char *in_file = get_word(s->in);
 		int fd = open(in_file, O_RDONLY);
@@ -131,7 +132,9 @@ static int handle_input(simple_command_t *s) {
 		close(fd);
 	}
 }
-static int handle_output(simple_command_t *s) {
+
+static int handle_output(simple_command_t *s)
+{
 	if (s->out != NULL) {
 		char *out_file = get_word(s->out);
 		int fd = open(out_file, get_open_flags(s->io_flags, IO_OUT_APPEND), 0644);
@@ -153,7 +156,9 @@ static int handle_output(simple_command_t *s) {
 		close(fd);
 	}
 }
-static int handle_error(simple_command_t *s) {
+
+static int handle_error(simple_command_t *s)
+{
 	if (s->err != NULL) {
 		char *err_file = get_word(s->err);
 		char *out_file;
@@ -176,6 +181,7 @@ static int handle_error(simple_command_t *s) {
 			free(out_file);
 	}
 }
+
 static int parse_simple(simple_command_t *s, int level, command_t *father)
 {
 	/* TODO: Sanity checks. */
@@ -360,18 +366,6 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			handle_input(s);
 			handle_output(s);
 			handle_error(s);
-
-			// check the special case &> where the files for out and err are the same
-			// if (s->out != NULL && s->err != NULL && strcmp(s->out->string, s->err->string) == 0) {
-			// 	char *out_file = get_word(s->out);
-			// 	int fd = open(out_file, get_open_flags(s->io_flags, (IO_OUT_APPEND | IO_ERR_APPEND)), 0644);
-
-			// 	free(out_file);
-			// 	dup2(fd, STDOUT_FILENO);
-			// 	dup2(fd, STDERR_FILENO);
-			// 	close(fd);
-
-			// }
 
 			int size;
 			char **argv = get_argv(s, &size);
