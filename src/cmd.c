@@ -119,6 +119,63 @@ static int get_open_flags(int io_flags, int append_mask)
  * Parse a simple command (internal, environment variable assignment,
  * external command).
  */
+static int handle_input(simple_command_t *s) {
+	if (s->in != NULL) {
+		char *in_file = get_word(s->in);
+		int fd = open(in_file, O_RDONLY);
+
+		free(in_file);
+		if (fd < 0)
+			exit(1);
+		dup2(fd, STDIN_FILENO);
+		close(fd);
+	}
+}
+static int handle_output(simple_command_t *s) {
+	if (s->out != NULL) {
+		char *out_file = get_word(s->out);
+		int fd = open(out_file, get_open_flags(s->io_flags, IO_OUT_APPEND), 0644);
+
+		free(out_file);
+		if (fd < 0)
+			exit(1);
+		dup2(fd, STDOUT_FILENO);
+
+		if (s->err != NULL) {
+			char *err_check = get_word(s->err);
+			char *out_check = get_word(s->out);
+
+			if (strcmp(out_check, err_check) == 0)
+				dup2(fd, STDERR_FILENO);
+			free(err_check);
+			free(out_check);
+		}
+		close(fd);
+	}
+}
+static int handle_error(simple_command_t *s) {
+	if (s->err != NULL) {
+		char *err_file = get_word(s->err);
+		char *out_file;
+
+		if (s->out != NULL)
+			out_file = get_word(s->out);
+		else
+			out_file = NULL;
+
+		if (!out_file || strcmp(out_file, err_file) != 0) {
+			int fd = open(err_file, get_open_flags(s->io_flags, IO_ERR_APPEND), 0644);
+
+			if (fd >= 0) {
+				dup2(fd, STDERR_FILENO);
+				close(fd);
+			}
+		}
+		free(err_file);
+		if (out_file)
+			free(out_file);
+	}
+}
 static int parse_simple(simple_command_t *s, int level, command_t *father)
 {
 	/* TODO: Sanity checks. */
@@ -300,78 +357,21 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 
 		if (pid == 0) {
 			// sunt in copil
-			if (s->in != NULL) {
-				int fd = open(s->in->string, O_RDONLY);
-
-				dup2(fd, STDIN_FILENO);
-				close(fd);
-			}
+			handle_input(s);
+			handle_output(s);
+			handle_error(s);
 
 			// check the special case &> where the files for out and err are the same
-			if (s->out != NULL && s->err != NULL && strcmp(s->out->string, s->err->string) == 0) {
-				char *out_file = get_word(s->out);
-				int fd = open(out_file, get_open_flags(s->io_flags, (IO_OUT_APPEND | IO_ERR_APPEND)), 0644);
+			// if (s->out != NULL && s->err != NULL && strcmp(s->out->string, s->err->string) == 0) {
+			// 	char *out_file = get_word(s->out);
+			// 	int fd = open(out_file, get_open_flags(s->io_flags, (IO_OUT_APPEND | IO_ERR_APPEND)), 0644);
 
-				free(out_file);
-				dup2(fd, STDOUT_FILENO);
-				dup2(fd, STDERR_FILENO);
-				close(fd);
+			// 	free(out_file);
+			// 	dup2(fd, STDOUT_FILENO);
+			// 	dup2(fd, STDERR_FILENO);
+			// 	close(fd);
 
-			} else {
-				if (s->in != NULL) {
-					char *in_file = get_word(s->in);
-					int fd = open(in_file, O_RDONLY);
-
-					free(in_file);
-					if (fd < 0)
-						exit(1);
-					dup2(fd, STDIN_FILENO);
-					close(fd);
-				}
-
-				if (s->out != NULL) {
-					char *out_file = get_word(s->out);
-					int fd = open(out_file, get_open_flags(s->io_flags, IO_OUT_APPEND), 0644);
-
-					free(out_file);
-					if (fd < 0)
-						exit(1);
-					dup2(fd, STDOUT_FILENO);
-
-					if (s->err != NULL) {
-						char *err_check = get_word(s->err);
-						char *out_check = get_word(s->out);
-
-						if (strcmp(out_check, err_check) == 0)
-							dup2(fd, STDERR_FILENO);
-						free(err_check);
-						free(out_check);
-					}
-					close(fd);
-				}
-
-				if (s->err != NULL) {
-					char *err_file = get_word(s->err);
-					char *out_file;
-
-					if (s->out != NULL)
-						out_file = get_word(s->out);
-					else
-						out_file = NULL;
-
-					if (!out_file || strcmp(out_file, err_file) != 0) {
-						int fd = open(err_file, get_open_flags(s->io_flags, IO_ERR_APPEND), 0644);
-
-						if (fd >= 0) {
-							dup2(fd, STDERR_FILENO);
-							close(fd);
-						}
-					}
-					free(err_file);
-					if (out_file)
-						free(out_file);
-				}
-			}
+			// }
 
 			int size;
 			char **argv = get_argv(s, &size);
