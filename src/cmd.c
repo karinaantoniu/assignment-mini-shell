@@ -65,10 +65,9 @@ static bool shell_cd(word_t *dir)
 			syscall(1, 2, s, strlen(s));
 
 			return false;
-		} else {
-			syscall(1, 1, newPath, strlen(newPath));
-			syscall(1, 1, "\n", 1);
 		}
+		syscall(1, 1, newPath, strlen(newPath));
+		syscall(1, 1, "\n", 1);
 
 		setenv("OLDPWD", currentPath, 1);
 		getcwd(cwd, sizeof(cwd));
@@ -147,7 +146,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			}
 			dup2(fd, STDOUT_FILENO);
 			close(fd);
-        }
+		}
 		if (s->err != NULL) {
 			saved_stderr = dup(STDERR_FILENO); // salvez stderr original
 
