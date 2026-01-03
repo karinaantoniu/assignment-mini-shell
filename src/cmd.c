@@ -425,27 +425,6 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 				}
 			}
 
-			// int cnt = 0;
-			// word_t *param = s->params;
-			// while (param != NULL) {
-			// 	cnt++;
-			// 	param = param->next_word;
-			// }
-
-			// char **argv = malloc((cnt + 2) * sizeof(char *));
-			// argv[0] = (char *)s->verb->string;
-			// param = s->params;
-			// int i = 1;
-			// while (param != NULL) {
-			// 	argv[i] = (char *)param->string;
-			// 	param = param->next_word;
-			// 	i++;
-			// }
-			// argv[i] = NULL;
-			// execvp(s->verb->string, argv);
-			// fprintf(stderr, "Execution failed for '%s'\n", s->verb->string);
-			// exit(127);
-
 			int size;
 			char **argv = get_argv(s, &size);
 
