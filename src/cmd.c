@@ -105,7 +105,7 @@ static int shell_exit(void)
 	return 0; /* TODO: Replace with actual exit code. */
 }
 
-static void get_open_flags(int io_flags, int append_mask)
+static int get_open_flags(int io_flags, int append_mask)
 {
 	int flags = O_WRONLY | O_CREAT;
 
@@ -157,7 +157,7 @@ static void handle_output(simple_command_t *s)
 	}
 }
 
-static int handle_error(simple_command_t *s)
+static void handle_error(simple_command_t *s)
 {
 	if (s->err != NULL) {
 		char *err_file = get_word(s->err);
