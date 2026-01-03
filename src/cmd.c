@@ -155,7 +155,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
 				dup2(STDOUT_FILENO, STDERR_FILENO);
 			} else {
-                int flags = O_WRONLY | O_CREAT;
+				int flags = O_WRONLY | O_CREAT;
 
 				if (s->io_flags & IO_ERR_APPEND)
 					flags |= O_APPEND;
@@ -251,7 +251,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 		dup2(saved_stdout, STDOUT_FILENO);
 		dup2(saved_stderr, STDERR_FILENO);
 		close(saved_stdout);
-        close(saved_stderr);
+		close(saved_stderr);
 
 	} else if (strcmp(verb, "exit") == 0 || strcmp(verb, "quit") == 0) {
 		shell_exit();
@@ -344,7 +344,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 				int flags = O_WRONLY | O_CREAT;
 
 				if ((s->io_flags & IO_OUT_APPEND) || (s->io_flags & IO_ERR_APPEND))
-                	flags |= O_APPEND;
+					flags |= O_APPEND;
 				else
 					flags |= O_TRUNC;
 
