@@ -105,6 +105,16 @@ static int shell_exit(void)
 	return 0; /* TODO: Replace with actual exit code. */
 }
 
+static int get_open_flags(int io_flags, int append_mask)
+{
+    int flags = O_WRONLY | O_CREAT;
+    if (io_flags & append_mask)
+        flags |= O_APPEND;
+    else
+        flags |= O_TRUNC;
+    return flags;
+}
+
 /**
  * Parse a simple command (internal, environment variable assignment,
  * external command).
@@ -127,16 +137,9 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 
 		if (s->out != NULL) {
 			saved_stdout = dup(STDOUT_FILENO); // salvez stdout original
-
-			int flags = O_WRONLY | O_CREAT;
-
-			if (s->io_flags & IO_OUT_APPEND)
-				flags |= O_APPEND;
-			else
-				flags |= O_TRUNC;
-
 			char *out_file = get_word(s->out);
-			int fd = open(out_file, flags, 0644);
+			char *fname = get_word(s->out);
+			int fd = open(fname, get_open_flags(s->io_flags, IO_OUT_APPEND), 0644);
 
 			free(out_file);
 			if (fd < 0) {
@@ -154,14 +157,8 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
 				dup2(STDOUT_FILENO, STDERR_FILENO);
 			} else {
-				int flags = O_WRONLY | O_CREAT;
-
-				if (s->io_flags & IO_ERR_APPEND)
-					flags |= O_APPEND;
-				else
-					flags |= O_TRUNC;
-
-				int fd = open(s->err->string, flags, 0644);
+				//int fd = open(s->err->string, flags, 0644);
+				int fd = open(get_word(s->err), get_open_flags(s->io_flags, IO_ERR_APPEND), 0644);
 
 				if (fd < 0) {
 					if (saved_stdout != -1) {
@@ -194,15 +191,8 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 		if (s->out != NULL) {
 			saved_stdout = dup(STDOUT_FILENO); // save original stdout
 
-			int flags = O_WRONLY | O_CREAT;
-
-			if (s->io_flags & IO_OUT_APPEND)
-				flags |= O_APPEND;
-			else
-				flags |= O_TRUNC;
-
 			char *out_file = get_word(s->out);
-			int fd = open(out_file, flags, 0644);
+			int fd = open(out_file, get_open_flags(s->io_flags, IO_OUT_APPEND), 0644);
 
 			free(out_file);
 			if (fd < 0) {
@@ -219,14 +209,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
 				dup2(STDOUT_FILENO, STDERR_FILENO);
 			} else {
-				int flags = O_WRONLY | O_CREAT;
-
-				if (s->io_flags & IO_ERR_APPEND)
-					flags |= O_APPEND;
-				else
-					flags |= O_TRUNC;
-
-				int fd = open(s->err->string, flags, 0644);
+				int fd = open(s->err->string, get_open_flags(s->io_flags, IO_ERR_APPEND), 0644);
 
 				if (fd < 0) {
 					if (saved_stdout != -1) {
@@ -263,15 +246,8 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 		int saved_stderr = dup(STDERR_FILENO);
 
 		if (s->out != NULL) {
-			int flags = O_WRONLY | O_CREAT;
-
-			if (s->io_flags & IO_OUT_APPEND)
-				flags |= O_APPEND;
-			else
-				flags |= O_TRUNC;
-
 			char *out_file = get_word(s->out);
-			int fd = open(out_file, flags, 0644);
+			int fd = open(out_file, get_open_flags(s->io_flags, IO_OUT_APPEND), 0644);
 
 			free(out_file);
 
@@ -288,14 +264,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
 				dup2(STDOUT_FILENO, STDERR_FILENO);
 			} else {
-				int flags = O_WRONLY | O_CREAT;
-
-				if (s->io_flags & IO_ERR_APPEND)
-					flags |= O_APPEND;
-				else
-					flags |= O_TRUNC;
-
-				int fd = open(s->err->string, flags, 0644);
+				int fd = open(s->err->string, get_open_flags(s->io_flags, IO_ERR_APPEND), 0644);
 
 				if (fd >= 0) {
 					dup2(fd, STDERR_FILENO);
@@ -340,15 +309,8 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 
 			// check the special case &> where the files for out and err are the same
 			if (s->out != NULL && s->err != NULL && strcmp(s->out->string, s->err->string) == 0) {
-				int flags = O_WRONLY | O_CREAT;
-
-				if ((s->io_flags & IO_OUT_APPEND) || (s->io_flags & IO_ERR_APPEND))
-					flags |= O_APPEND;
-				else
-					flags |= O_TRUNC;
-
 				char *out_file = get_word(s->out);
-				int fd = open(out_file, flags, 0644);
+				int fd = open(out_file, get_open_flags(s->io_flags, (IO_OUT_APPEND | IO_ERR_APPEND)), 0644);
 
 				free(out_file);
 				dup2(fd, STDOUT_FILENO);
@@ -369,14 +331,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 
 				if (s->out != NULL) {
 					char *out_file = get_word(s->out);
-					int flags = O_WRONLY | O_CREAT;
-
-					if (s->io_flags & IO_OUT_APPEND)
-						flags |= O_APPEND;
-					else
-						flags |= O_TRUNC;
-
-					int fd = open(out_file, flags, 0644);
+					int fd = open(out_file, get_open_flags(s->io_flags, IO_OUT_APPEND), 0644);
 
 					free(out_file);
 					if (fd < 0)
@@ -405,14 +360,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 						out_file = NULL;
 
 					if (!out_file || strcmp(out_file, err_file) != 0) {
-						int flags = O_WRONLY | O_CREAT;
-
-						if (s->io_flags & IO_ERR_APPEND)
-							flags |= O_APPEND;
-						else
-							flags |= O_TRUNC;
-
-						int fd = open(err_file, flags, 0644);
+						int fd = open(err_file, get_open_flags(s->io_flags, IO_ERR_APPEND), 0644);
 
 						if (fd >= 0) {
 							dup2(fd, STDERR_FILENO);
