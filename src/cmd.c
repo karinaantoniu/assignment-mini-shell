@@ -41,15 +41,15 @@ static bool shell_cd(word_t *dir)
 		if (res < 0) {
 			errno = -res;
 
-			char * s = "no such file or directory\n";
+			char *s = "no such file or directory\n";
 			syscall(1, 2, s, strlen(s));
 
 			return false;
 		}
 
 		setenv("OLDPWD", currentPath, 1);
-        getcwd(cwd, sizeof(cwd));
-        setenv("PWD", cwd, 1);
+		getcwd(cwd, sizeof(cwd));
+		setenv("PWD", cwd, 1);
 
 	} else if (strcmp(dir->string, "-") == 0) {
 		newPath = getenv("OLDPWD");
@@ -59,7 +59,7 @@ static bool shell_cd(word_t *dir)
 		if (res < 0) {
 			errno = -res;
 
-			char * s = "no such file or directory\n";
+			char *s = "no such file or directory\n";
 
 			syscall(1, 2, s, strlen(s));
 
@@ -70,8 +70,8 @@ static bool shell_cd(word_t *dir)
 		}
 
 		setenv("OLDPWD", currentPath, 1);
-        getcwd(cwd, sizeof(cwd));
-        setenv("PWD", cwd, 1);
+		getcwd(cwd, sizeof(cwd));
+		setenv("PWD", cwd, 1);
 
 	} else {
 		newPath = (char *)dir->string;
@@ -88,8 +88,8 @@ static bool shell_cd(word_t *dir)
 		}
 
 		setenv("OLDPWD", currentPath, 1);
-        getcwd(cwd, sizeof(cwd));
-        setenv("PWD", cwd, 1);
+		getcwd(cwd, sizeof(cwd));
+		setenv("PWD", cwd, 1);
 	}
 
 	return true;
@@ -123,126 +123,123 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 	/* TODO: If builtin command, execute the command. */
 	if (strcmp(verb, "cd") == 0) {
 		int saved_stdout = -1;
-        int saved_stderr = -1;
+		int saved_stderr = -1;
 
 		if (s->out != NULL) {
-            saved_stdout = dup(STDOUT_FILENO); // salvez stdout original
+			saved_stdout = dup(STDOUT_FILENO); // salvez stdout original
 
-            int flags = O_WRONLY | O_CREAT;
+			int flags = O_WRONLY | O_CREAT;
 
-            if (s->io_flags & IO_OUT_APPEND)
-                flags |= O_APPEND;
-            else
-                flags |= O_TRUNC;
+			if (s->io_flags & IO_OUT_APPEND)
+				flags |= O_APPEND;
+			else
+				flags |= O_TRUNC;
 
 			char *out_file = get_word(s->out);
 			int fd = open(out_file, flags, 0644);
 
 			free(out_file);
-            if (fd < 0) {
-                if (saved_stdout != -1)
+			if (fd < 0) {
+				if (saved_stdout != -1)
 					close(saved_stdout);
-                return 1;
-            }
-            dup2(fd, STDOUT_FILENO);
-            close(fd);
+				return 1;
+			}
+			dup2(fd, STDOUT_FILENO);
+			close(fd);
         }
+		if (s->err != NULL) {
+			saved_stderr = dup(STDERR_FILENO); // salvez stderr original
 
-        if (s->err != NULL) {
-            saved_stderr = dup(STDERR_FILENO); // salvez stderr original
-
-            // special case &>
-            if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
-                dup2(STDOUT_FILENO, STDERR_FILENO);
-            } else {
+			// special case &>
+			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
+				dup2(STDOUT_FILENO, STDERR_FILENO);
+			} else {
                 int flags = O_WRONLY | O_CREAT;
 
-                if (s->io_flags & IO_ERR_APPEND)
-                    flags |= O_APPEND;
-                else
-                    flags |= O_TRUNC;
+				if (s->io_flags & IO_ERR_APPEND)
+					flags |= O_APPEND;
+				else
+					flags |= O_TRUNC;
 
-                int fd = open(s->err->string, flags, 0644);
+				int fd = open(s->err->string, flags, 0644);
 
-                if (fd < 0) {
-                    if (saved_stdout != -1) {
+				if (fd < 0) {
+					if (saved_stdout != -1) {
 						dup2(saved_stdout, STDOUT_FILENO);
 						close(saved_stdout);
 					}
-                    if (saved_stderr != -1)
+					if (saved_stderr != -1)
 						close(saved_stderr);
-                    return 1;
+					return 1;
                 }
                 dup2(fd, STDERR_FILENO);
                 close(fd);
             }
-        }
-
+		}
 		bool res;
 
 		res = shell_cd(s->params);
 		dup2(saved_stdout, STDOUT_FILENO);
-        dup2(saved_stderr, STDERR_FILENO);
-        close(saved_stdout);
-        close(saved_stderr);
+		dup2(saved_stderr, STDERR_FILENO);
+		close(saved_stdout);
+		close(saved_stderr);
 		if (res == true)
 			return 0;
 		return 1;
 
 	} else if (strcmp(verb, "pwd") == 0) {
 		int saved_stdout = -1;
-        int saved_stderr = -1;
+		int saved_stderr = -1;
 
 		if (s->out != NULL) {
-            saved_stdout = dup(STDOUT_FILENO); // save original stdout
+			saved_stdout = dup(STDOUT_FILENO); // save original stdout
 
-            int flags = O_WRONLY | O_CREAT;
+			int flags = O_WRONLY | O_CREAT;
 
-            if (s->io_flags & IO_OUT_APPEND)
-                flags |= O_APPEND;
-            else
-                flags |= O_TRUNC;
+			if (s->io_flags & IO_OUT_APPEND)
+				flags |= O_APPEND;
+			else
+				flags |= O_TRUNC;
 
 			char *out_file = get_word(s->out);
 			int fd = open(out_file, flags, 0644);
 
 			free(out_file);
-            if (fd < 0) {
-                if (saved_stdout != -1) close(saved_stdout);
-                return 1;
-            }
-            dup2(fd, STDOUT_FILENO);
-            close(fd);
-        }
+			if (fd < 0) {
+				if (saved_stdout != -1) close(saved_stdout);
+				return 1;
+			}
+			dup2(fd, STDOUT_FILENO);
+			close(fd);
+		}
+		if (s->err != NULL) {
+			saved_stderr = dup(STDERR_FILENO);
 
-        if (s->err != NULL) {
-            saved_stderr = dup(STDERR_FILENO);
-
-            if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
-                dup2(STDOUT_FILENO, STDERR_FILENO);
-            } else {
+			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
+				dup2(STDOUT_FILENO, STDERR_FILENO);
+			} else {
                 int flags = O_WRONLY | O_CREAT;
-                if (s->io_flags & IO_ERR_APPEND)
-                    flags |= O_APPEND;
-                else
-                    flags |= O_TRUNC;
 
-                int fd = open(s->err->string, flags, 0644);
+				if (s->io_flags & IO_ERR_APPEND)
+					flags |= O_APPEND;
+				else
+					flags |= O_TRUNC;
 
-                if (fd < 0) {
-                    if (saved_stdout != -1) {
+				int fd = open(s->err->string, flags, 0644);
+
+				if (fd < 0) {
+					if (saved_stdout != -1) {
 						dup2(saved_stdout, STDOUT_FILENO);
 						close(saved_stdout);
 					}
-                    if (saved_stderr != -1)
+					if (saved_stderr != -1)
 						close(saved_stderr);
-                    return 1;
-                }
-                dup2(fd, STDERR_FILENO);
-                close(fd);
-            }
-        }
-
+					return 1;
+				}
+				dup2(fd, STDERR_FILENO);
+				close(fd);
+			}
+		}
 		char *path = NULL;
 
 		path = getenv("PWD");
@@ -250,24 +247,24 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 		syscall(1, 1, "\n", 1);
 
 		dup2(saved_stdout, STDOUT_FILENO);
-        dup2(saved_stderr, STDERR_FILENO);
-        close(saved_stdout);
+		dup2(saved_stderr, STDERR_FILENO);
+		close(saved_stdout);
         close(saved_stderr);
 
 	} else if (strcmp(verb, "exit") == 0 || strcmp(verb, "quit") == 0) {
 		shell_exit();
 
-	} else if(strchr(verb, '=')){
+	} else if (strchr(verb, '=')) {
 		/* TODO: If variable assignment, execute the assignment and return
-		* the exit status.
-		*/
+		 * the exit status.
+		 */
 		int saved_stdout = dup(STDOUT_FILENO);
-        int saved_stderr = dup(STDERR_FILENO);
+		int saved_stderr = dup(STDERR_FILENO);
 
-        if (s->out != NULL) {
-            int flags = O_WRONLY | O_CREAT;
+		if (s->out != NULL) {
+			int flags = O_WRONLY | O_CREAT;
 
-            if (s->io_flags & IO_OUT_APPEND)
+			if (s->io_flags & IO_OUT_APPEND)
 				flags |= O_APPEND;
 			else
 				flags |= O_TRUNC;
@@ -277,39 +274,38 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 
 			free(out_file);
 
-            if (fd < 0) {
-                close(saved_stdout);
+			if (fd < 0) {
+				close(saved_stdout);
 				close(saved_stderr);
-                fprintf(stderr, "Error opening file\n");
-                return 1;
-            }
-            dup2(fd, STDOUT_FILENO);
-            close(fd);
-        }
+				fprintf(stderr, "Error opening file\n");
+				return 1;
+			}
+			dup2(fd, STDOUT_FILENO);
+			close(fd);
+		}
+		if (s->err != NULL) {
+			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
+				dup2(STDOUT_FILENO, STDERR_FILENO);
+			} else {
+				int flags = O_WRONLY | O_CREAT;
 
-        if (s->err != NULL) {
-             if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
-                dup2(STDOUT_FILENO, STDERR_FILENO);
-            } else {
-                int flags = O_WRONLY | O_CREAT;
-
-                if (s->io_flags & IO_ERR_APPEND)
+				if (s->io_flags & IO_ERR_APPEND)
 					flags |= O_APPEND;
-                else
+				else
 					flags |= O_TRUNC;
 
-                int fd = open(s->err->string, flags, 0644);
+				int fd = open(s->err->string, flags, 0644);
 
-                if (fd >= 0) {
-                    dup2(fd, STDERR_FILENO);
-                    close(fd);
-                }
-            }
-        }
+				if (fd >= 0) {
+					dup2(fd, STDERR_FILENO);
+					close(fd);
+				}
+			}
+		}
 
 		char *aux = strdup(verb);
-		char *key = strtok(aux, "=");
-		char *value = strtok(NULL, "=");
+		char *key = strtok_r(aux, "=");
+		char *value = strtok_r(NULL, "=");
 
 		setenv(key, value, 1); // setez variabila de mediu
 
@@ -322,12 +318,12 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 
 	} else {
 		/* TODO: If external command:
-		*   1. Fork new process
-		*     2c. Perform redirections in child
-		*     3c. Load executable in child
-		*   2. Wait for child
-		*   3. Return exit status
-		*/
+		 *   1. Fork new process
+		 *     2c. Perform redirections in child
+		 *     3c. Load executable in child
+		 *   2. Wait for child
+		 *   3. Return exit status
+		 */
 
 		pid_t pid = fork();
 
@@ -344,10 +340,10 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			if (s->out != NULL && s->err != NULL && strcmp(s->out->string, s->err->string) == 0) {
 				int flags = O_WRONLY | O_CREAT;
 
-                if ((s->io_flags & IO_OUT_APPEND) || (s->io_flags & IO_ERR_APPEND))
-                    flags |= O_APPEND;
-                else
-                    flags |= O_TRUNC;
+				if ((s->io_flags & IO_OUT_APPEND) || (s->io_flags & IO_ERR_APPEND))
+                	flags |= O_APPEND;
+				else
+					flags |= O_TRUNC;
 
 				char *out_file = get_word(s->out);
 				int fd = open(out_file, flags, 0644);
@@ -389,9 +385,8 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 						char *err_check = get_word(s->err);
 						char *out_check = get_word(s->out);
 
-						if (strcmp(out_check, err_check) == 0) {
-							 dup2(fd, STDERR_FILENO);
-						}
+						if (strcmp(out_check, err_check) == 0)
+							dup2(fd, STDERR_FILENO);
 						free(err_check);
 						free(out_check);
 					}
@@ -411,7 +406,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 						int flags = O_WRONLY | O_CREAT;
 
 						if (s->io_flags & IO_ERR_APPEND)
-						 	flags |= O_APPEND;
+							flags |= O_APPEND;
 						else
 							flags |= O_TRUNC;
 
@@ -426,7 +421,6 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 					if (out_file)
 						free(out_file);
 				}
-
 			}
 
 			// int cnt = 0;
@@ -451,28 +445,24 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			// exit(127);
 
 			int size;
-            char **argv = get_argv(s, &size);
+			char **argv = get_argv(s, &size);
 
-            execvp(argv[0], argv);
+			execvp(argv[0], argv);
 
-            fprintf(stderr, "Execution failed for '%s'\n", argv[0]);
-            exit(127);
-
+			fprintf(stderr, "Execution failed for '%s'\n", argv[0]);
+			exit(127);
 		} else {
 			free(verb);
 			int status;
 			int res;
 
 			res = waitpid(pid, &status, 0);
-			if (res == -1) {
+			if (res == -1)
 				errno = -res;
-			}
 
-			if (WIFEXITED(status)) {
+			if (WIFEXITED(status))
 				return WEXITSTATUS(status);
-			}
 		}
-
 	}
 	return 0; /* TODO: Replace with actual exit status. */
 }
@@ -493,6 +483,7 @@ static bool run_in_parallel(command_t *cmd1, command_t *cmd2, int level,
 		exit(code);
 	} else {
 		pid_t pid2 = fork();
+
 		if (pid2 == 0) {
 			int code = parse_command(cmd2, level, father);
 
@@ -515,6 +506,7 @@ static bool run_on_pipe(command_t *cmd1, command_t *cmd2, int level,
 {
 	/* TODO: Redirect the output of cmd1 to the input of cmd2. */
 	int fd[2];
+
 	pipe(fd);
 
 	// fd[0] - read end
@@ -523,6 +515,7 @@ static bool run_on_pipe(command_t *cmd1, command_t *cmd2, int level,
 	int status;
 
 	pid_t pid1 = fork();
+
 	if (pid1 == 0) {
 		// sunt in copil
 		close(fd[0]);
@@ -550,12 +543,10 @@ static bool run_on_pipe(command_t *cmd1, command_t *cmd2, int level,
 	}
 
 	/* TODO: Replace with actual exit status. */
-	if (WIFEXITED(status)) {
-        return WEXITSTATUS(status);
-    }
-    return 0;
+	if (WIFEXITED(status))
+		return WEXITSTATUS(status);
+	return 0;
 }
-
 /**
  * Parse and execute a command.
  */
