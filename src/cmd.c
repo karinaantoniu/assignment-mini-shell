@@ -306,8 +306,9 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 		}
 
 		char *aux = strdup(verb);
-		char *key = strtok_r(aux, "=");
-		char *value = strtok_r(NULL, "=");
+		char *saveptr;
+		char *key = strtok_r(aux, "=", &saveptr);
+		char *value = strtok_r(NULL, "=", &saveptr);
 
 		setenv(key, value, 1); // setez variabila de mediu
 
