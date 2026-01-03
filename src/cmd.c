@@ -42,6 +42,7 @@ static bool shell_cd(word_t *dir)
 			errno = -res;
 
 			char *s = "no such file or directory\n";
+
 			syscall(1, 2, s, strlen(s));
 
 			return false;
@@ -171,10 +172,10 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 					if (saved_stderr != -1)
 						close(saved_stderr);
 					return 1;
-                }
-                dup2(fd, STDERR_FILENO);
-                close(fd);
-            }
+				}
+				dup2(fd, STDERR_FILENO);
+				close(fd);
+			}
 		}
 		bool res;
 
@@ -206,7 +207,8 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 
 			free(out_file);
 			if (fd < 0) {
-				if (saved_stdout != -1) close(saved_stdout);
+				if (saved_stdout != -1)
+					close(saved_stdout);
 				return 1;
 			}
 			dup2(fd, STDOUT_FILENO);
@@ -218,7 +220,7 @@ static int parse_simple(simple_command_t *s, int level, command_t *father)
 			if (s->out != NULL && strcmp(s->out->string, s->err->string) == 0) {
 				dup2(STDOUT_FILENO, STDERR_FILENO);
 			} else {
-                int flags = O_WRONLY | O_CREAT;
+				int flags = O_WRONLY | O_CREAT;
 
 				if (s->io_flags & IO_ERR_APPEND)
 					flags |= O_APPEND;
